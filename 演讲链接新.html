@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>云境博物</title>
+  <meta name="description" content="沉浸式体验洛阳非物质文化遗产。通过3D建模、AI叙事与增强现实，带您步入华夏文明的源头。">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛️</text></svg>">
+
+  <!-- Tailwind CSS (稳定版本) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            background: '#fafaf7',
+            foreground: '#1a1a1a',
+            primary: '#8b1a1a',
+            'primary-foreground': '#ffffff',
+            secondary: '#f0ede6',
+            'secondary-foreground': '#1a1a1a',
+            accent: '#b8942e',
+            'accent-foreground': '#ffffff',
+            border: '#ddd8ce',
+            muted: { foreground: '#6b6b6b' }
+          },
+          fontFamily: {
+            traditional: ['"ZCOOL XiaoWei"', 'serif'],
+            'serif-sc': ['"Noto Serif SC"', 'serif'],
+          },
+          borderRadius: { sm: '0.25rem' },
+        },
+      },
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --background: #fafaf7;
+      --foreground: #1a1a1a;
+      --primary: #8b1a1a;
+      --primary-foreground: #fff;
+      --secondary: #f0ede6;
+      --border: #ddd8ce;
+      --muted-fg: #6b6b6b;
+      --accent: #b8942e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Noto Serif SC', serif;
+      background-color: var(--background);
+      color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+      background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" stitchTiles="stitch"/></filter><rect width="100" height="100" filter="url(%23n)" opacity="0.03"/></svg>');
+    }
+    .font-traditional { font-family: 'ZCOOL XiaoWei', serif; }
+    .font-serif-sc { font-family: 'Noto Serif SC', serif; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(139,26,26,0.2); border-radius: 10px; }
+
+    .trad-border { border: 2px solid var(--primary); position: relative; }
+    .trad-border::before {
+      content: ''; position: absolute; top: 4px; left: 4px; right: 4px; bottom: 4px;
+      border: 1px solid rgba(139,26,26,0.3); pointer-events: none; z-index: 1;
+    }
+    .ink-wash {
+      -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+      mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+    }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes ping { 0% { transform: scale(1); opacity: 0.5; } 100% { transform: scale(2); opacity: 0; } }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .animate-fade-in-up { animation: fadeInUp 0.5s ease-out forwards; }
+    .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    .animate-ping-slow { animation: ping 2s infinite; }
+    .animate-spin-slow { animation: spinSlow 8s linear infinite; }
+    .animate-pulse-soft { animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .transition-all { transition: all 0.3s ease; }
+    .transition-transform { transition: transform 0.3s ease; }
+    .transition-colors { transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease; }
+    .transition-opacity { transition: opacity 0.3s ease; }
+    .hover\:scale-105:hover { transform: scale(1.05); }
+    .hover\:scale-110:hover { transform: scale(1.1); }
+    .hover\:-translate-y-1:hover { transform: translateY(-4px); }
+    .hover\:shadow-xl:hover { box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
+    .hover\:shadow-2xl:hover { box-shadow: 0 30px 60px rgba(0,0,0,0.2); }
+    .backdrop-blur-md { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .group:hover .group-hover\:opacity-100 { opacity: 1; }
+    .group:hover .group-hover\:scale-110 { transform: scale(1.1); }
+    .group:hover .group-hover\:rotate-0 { transform: rotate(0deg); }
+    .group:hover .group-hover\:bg-primary { background-color: var(--primary); }
+    .group:hover .group-hover\:text-white { color: #fff; }
+    .page-enter { animation: fadeIn 0.35s ease-out forwards; }
+    .chat-scroll { scroll-behavior: smooth; }
+    .mobile-menu-enter { animation: fadeInUp 0.25s ease-out forwards; }
+    .qr-placeholder { background: repeating-conic-gradient(#8b1a1a20 0% 25%, transparent 0% 50%) 50% / 20px 20px; }
+
+    #root:empty::after {
+      content: "正在加载数字博物馆...";
+      display: flex; height: 100vh; align-items: center; justify-content: center;
+      font-size: 1.5rem; color: var(--primary); font-family: 'ZCOOL XiaoWei', serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- 稳定的 React 18 + Babel Standalone 通过 jsdelivr 加载 -->
+  <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+
+  <!-- 如果 Babel 加载失败，显示错误信息 -->
+  <script>
+    window.addEventListener('error', function(e) {
+      if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+        document.getElementById('root').innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;font-family:sans-serif;"><h1 style="color:#8b1a1a;">⚠️ 资源加载失败</h1><p>请检查网络连接，或尝试刷新页面。</p></div>';
+      }
+    });
+  </script>
+
+  <script type="text/babel" data-presets="env,react">
+    const { useState, useEffect, useRef, useCallback, createContext, useContext, useMemo } = React;
+    const ReactDOMClient = ReactDOM;
+
+    // ---------- 简易路由 ----------
+    const useHash = () => {
+      const [hash, setHash] = useState(() => window.location.hash.slice(1) || '/');
+      useEffect(() => {
+        const handler = () => setHash(window.location.hash.slice(1) || '/');
+        window.addEventListener('hashchange', handler);
+        return () => window.removeEventListener('hashchange', handler);
+      }, []);
+      const navigate = useCallback((path) => {
+        window.location.hash = '#' + path;
+      }, []);
+      return { path: hash, navigate };
+    };
+
+    // ---------- SVG 图标组件集 ----------
+    const Icon = ({ children, size = 20, className = '' }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
+           fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+           className={className}>
+        {children}
+      </svg>
+    );
+
+    const Icons = {
+      Sparkles: (p) => <Icon {...p}><path d="M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5z"/><path d="M18 14l.7 2.3L21 17l-2.3.7L18 20l-.7-2.3L15 17l2.3-.7z"/></Icon>,
+      Send: (p) => <Icon {...p}><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></Icon>,
+      User: (p) => <Icon {...p}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></Icon>,
+      Bot: (p) => <Icon {...p}><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="12" y1="12" x2="12" y2="12.01"/><line x1="8" y1="12" x2="8" y2="12.01"/><line x1="16" y1="12" x2="16" y2="12.01"/></Icon>,
+      RotateCcw: (p) => <Icon {...p}><path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></Icon>,
+      ZoomIn: (p) => <Icon {...p}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></Icon>,
+      Info: (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></Icon>,
+      Maximize2: (p) => <Icon {...p}><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></Icon>,
+      Menu: (p) => <Icon {...p}><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></Icon>,
+      X: (p) => <Icon {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></Icon>,
+      Search: (p) => <Icon {...p}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></Icon>,
+      Compass: (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.6 6.4-6.4 2.6 2.6-6.4z"/></Icon>,
+      Filter: (p) => <Icon {...p}><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></Icon>,
+      MapPin: (p) => <Icon {...p}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></Icon>,
+      Lock: (p) => <Icon {...p}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></Icon>,
+      Unlock: (p) => <Icon {...p}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></Icon>,
+      ArrowRight: (p) => <Icon {...p}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></Icon>,
+      Box: (p) => <Icon {...p}><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></Icon>,
+      Smartphone: (p) => <Icon {...p}><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></Icon>,
+      History: (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>,
+      Gamepad2: (p) => <Icon {...p}><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3L2 12l.8 4a4 4 0 0 0 3.9 3h10.6a4 4 0 0 0 3.9-3l.8-4-.8-4a4 4 0 0 0-3.9-3z"/></Icon>,
+      Scissors: (p) => <Icon {...p}><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></Icon>,
+      Palette: (p) => <Icon {...p}><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.5-.6 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.5-.7-.5-1.2 0-.8.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6C22 5.5 17.5 2 12 2z"/></Icon>,
+      Award: (p) => <Icon {...p}><circle cx="12" cy="8" r="7"/><polyline points="8.2 13.9 7 22 12 19 17 22 15.8 13.9"/></Icon>,
+      Map: (p) => <Icon {...p}><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16"/><path d="M16 6v16"/></Icon>,
+    };
+
+    // ---------- Navbar 导航栏 ----------
+    const Navbar = ({ currentPath, navigate }) => {
+      const [isScrolled, setIsScrolled] = useState(false);
+      const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+      useEffect(() => {
+        const onScroll = () => setIsScrolled(window.scrollY > 20);
+        window.addEventListener('scroll', onScroll);
+        return () => window.removeEventListener('scroll', onScroll);
+      }, []);
+      const navLinks = [
+        { name: '首页', path: '/' },
+        { name: '文物典藏', path: '/collection' },
+        { name: '非遗体验', path: '/experiences' },
+        { name: '华夏寻踪', path: '/map' },
+      ];
+      const isActive = (path) => currentPath === path;
+      return (
+        <nav className={`fixed top-0 w-full z-50 transition-all duration-500 ${isScrolled ? 'bg-white/90 backdrop-blur-md border-b border-red-900/20 py-3 shadow-sm' : 'bg-transparent py-6'}`}>
+          <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+            <a href="#/" onClick={(e) => { e.preventDefault(); navigate('/'); }} className="flex items-center gap-3 group">
+              <div className="w-12 h-12 bg-red-900 flex items-center justify-center rounded-sm rotate-45 group-hover:rotate-0 transition-transform duration-500 shadow-lg">
+                <span className="text-white font-traditional text-2xl -rotate-45 group-hover:rotate-0 transition-transform">洛</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-traditional text-2xl font-bold tracking-widest text-red-900">云境博物</span>
+                <span className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Nebula Wonder</span>
+              </div>
+            </a>
+
+            <div className="hidden md:flex items-center gap-10">
+              {navLinks.map((link) => (
+                <a key={link.path} href={'#'+link.path} onClick={(e) => { e.preventDefault(); navigate(link.path); }}
+                   className={`text-base font-serif-sc font-medium transition-colors hover:text-red-900 relative py-1 ${isActive(link.path) ? 'text-red-900' : 'text-gray-600'}`}>
+                  {link.name}
+                  {isActive(link.path) && <span className="absolute -bottom-1 left-0 w-full h-0.5 bg-red-900" />}
+                </a>
+              ))}
+            </div>
+            <div className="hidden md:flex items-center gap-4">
+              <button className="p-2 hover:bg-red-50 rounded-full transition-colors text-red-900"><Icons.Search size={18}/></button>
+              <a href="#/map" onClick={(e) => { e.preventDefault(); navigate('/map'); }} className="flex items-center gap-2 bg-red-900 text-white px-6 py-2.5 rounded-sm font-serif-sc text-sm hover:bg-red-800 transition-all shadow-md">
+                <Icons.Compass size={16}/> 开启探索
+              </a>
+            </div>
+            <button className="md:hidden p-2 text-red-900" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+              {isMobileMenuOpen ? <Icons.X size={24}/> : <Icons.Menu size={24}/>}
+            </button>
+          </div>
+          {isMobileMenuOpen && (
+            <div className="md:hidden bg-white border-b border-red-900/10 overflow-hidden mobile-menu-enter">
+              <div className="flex flex-col p-6 gap-4">
+                {navLinks.map((link) => (
+                  <a key={link.path} href={'#'+link.path} onClick={(e) => { e.preventDefault(); navigate(link.path); setIsMobileMenuOpen(false); }} className="text-lg font-serif-sc py-3 border-b border-red-900/5">
+                    {link.name}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </nav>
+      );
+    };
+
+    // ---------- 3D文物查看器 ----------
+    const ArtifactViewer = ({ name, image, description, era }) => {
+      const [rotation, setRotation] = useState(0);
+      const [isZoomed, setIsZoomed] = useState(false);
+      return (
+        <div className="relative w-full aspect-square md:aspect-video bg-gray-100/50 rounded-3xl overflow-hidden border border-gray-200/50 group">
+          <div className="absolute inset-0 flex items-center justify-center p-8 md:p-12">
+            <div className="relative w-full h-full flex items-center justify-center transition-transform duration-700 ease-out"
+                 style={{ transform: `perspective(800px) rotateY(${rotation}deg)` }}>
+              <img src={image} alt={name}
+                   className={`max-h-full object-contain transition-transform duration-500 ${isZoomed ? 'scale-150' : 'scale-100'}`}
+                   loading="lazy"
+                   onError={(e) => { e.target.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect fill="%23f0ede6" width="400" height="300"/><text x="200" y="150" text-anchor="middle" fill="%238b1a1a" font-size="20">文物图片</text></svg>'; }}
+              />
+              <button className="absolute top-1/4 right-1/3 w-4 h-4 bg-red-900 rounded-full border-2 border-white shadow-lg cursor-pointer hover:scale-125 transition-transform"
+                      title="查看细节" onClick={() => alert(`细节热点：${name}的精细纹饰`)} />
+            </div>
+          </div>
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-white/80 backdrop-blur-md p-2 rounded-full border border-gray-200 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+            <button onClick={() => setRotation(r => r - 45)} className="p-3 hover:bg-gray-100 rounded-full transition-colors">
+              <Icons.RotateCcw size={20} className="-scale-x-100" />
+            </button>
+            <button onClick={() => setIsZoomed(!isZoomed)} className={`p-3 rounded-full transition-colors ${isZoomed ? 'bg-red-900 text-white' : 'hover:bg-gray-100'}`}>
+              <Icons.ZoomIn size={20}/>
+            </button>
+            <div className="w-px h-6 bg-gray-300 mx-1" />
+            <button className="p-3 hover:bg-gray-100 rounded-full transition-colors" onClick={() => alert(`${name}\n${era}\n${description}`)}>
+              <Icons.Info size={20}/>
+            </button>
+            <button className="p-3 hover:bg-gray-100 rounded-full transition-colors">
+              <Icons.Maximize2 size={20}/>
+            </button>
+          </div>
+          <div className="absolute top-6 left-6 z-10">
+            <div className="bg-white/80 backdrop-blur-md px-4 py-2 rounded-lg border border-gray-200 shadow-sm">
+              <p className="text-[10px] uppercase tracking-widest text-gray-500 font-bold">{era}</p>
+              <h3 className="font-traditional text-xl font-bold text-red-900">{name}</h3>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ---------- AI 聊天组件 ----------
+    const AIChat = ({ artifactName }) => {
+      const [messages, setMessages] = useState([
+
+        { id: '1', text: `您好，我是${artifactName}。关于我的历史与工艺，您想了解些什么？`, sender: 'ai' }
+      ]);
+      const [input, setInput] = useState('');
+      const [isTyping, setIsTyping] = useState(false);
+      const scrollRef = useRef(null);
+      useEffect(() => {
+        if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }, [messages]);
+useEffect(() => {
+  // 当文物名称变化时，重置对话并更新开场白
+  setMessages([
+    { id: Date.now().toString(), text: `您好，我是${artifactName}。关于我的历史与工艺，您想了解些什么？`, sender: 'ai' }
+  ]);
+  setInput('');      // 清空输入框
+  setIsTyping(false); // 停止打字状态
+}, [artifactName]);
+      const aiResponses = [
+        `在我被创造的那个时代，洛阳的工匠们倾注了无数心血。您所看到的纹饰，象征着当时人们对天人合一的追求...`,
+        `${artifactName}的每一处细节都蕴含着深厚的文化底蕴。釉色的变化记录了时代的审美与工艺的巅峰。`,
+        `关于${artifactName}，有一个鲜为人知的故事。它在出土时曾让考古学家们惊叹不已。`,
+        `洛阳作为十三朝古都，这件文物的出土进一步印证了丝绸之路文化交流的繁荣。`,
+        `您知道吗？${artifactName}的制作工艺至今仍被非遗传承人所研究和传承。`,
+      ];
+
+      const handleSend = () => {
+        if (!input.trim() || isTyping) return;
+        const userMsg = { id: Date.now().toString(), text: input, sender: 'user' };
+        setMessages(prev => [...prev, userMsg]);
+        setInput('');
+        setIsTyping(true);
+        setTimeout(() => {
+          const aiMsg = { id: (Date.now()+1).toString(), text: aiResponses[Math.floor(Math.random()*aiResponses.length)], sender: 'ai' };
+          setMessages(prev => [...prev, aiMsg]);
+          setIsTyping(false);
+        }, 1200);
+      };
+
+      return (
+        <div className="flex flex-col h-[500px] bg-white border border-red-900/10 rounded-sm overflow-hidden shadow-xl">
+          <div className="p-6 border-b border-red-900/10 bg-red-50/30 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-red-100 rounded-sm flex items-center justify-center">
+                <Icons.Sparkles className="text-red-900" size={20}/>
+              </div>
+              <div>
+                <h4 className="font-traditional text-lg text-red-900">AI 历史向导</h4>
+                <p className="text-xs text-gray-500 font-serif-sc">正在对话：{artifactName}</p>
+              </div>
+            </div>
+          </div>
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6 chat-scroll">
+            {messages.map((msg) => (
+              <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in-up`}>
+                <div className={`max-w-[85%] flex gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                  <div className={`w-8 h-8 rounded-sm flex items-center justify-center shrink-0 ${msg.sender === 'user' ? 'bg-red-900 text-white' : 'bg-gray-100 text-red-900'}`}>
+                    {msg.sender === 'user' ? <Icons.User size={14}/> : <Icons.Bot size={14}/>}
+                  </div>
+                  <div className={`p-4 rounded-sm text-sm leading-relaxed font-serif-sc ${msg.sender === 'user' ? 'bg-red-900 text-white' : 'bg-gray-50 text-gray-800 border border-red-900/5'}`}>
+                    {msg.text}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {isTyping && (
+              <div className="flex justify-start animate-fade-in">
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 rounded-sm bg-gray-100 flex items-center justify-center shrink-0">
+                    <Icons.Bot size={14} className="text-red-900"/>
+                  </div>
+                  <div className="p-4 rounded-sm bg-gray-50 border border-red-900/5">
+                    <span className="inline-flex gap-1">
+                      <span className="w-2 h-2 bg-red-900/40 rounded-full animate-pulse-soft"/>
+                      <span className="w-2 h-2 bg-red-900/40 rounded-full animate-pulse-soft" style={{animationDelay:'0.2s'}}/>
+                      <span className="w-2 h-2 bg-red-900/40 rounded-full animate-pulse-soft" style={{animationDelay:'0.4s'}}/>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="p-4 border-t border-red-900/10 bg-white">
+            <div className="relative">
+              <input type="text" value={input} onChange={(e) => setInput(e.target.value)}
+                     onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                     placeholder="询问关于历史的故事..." disabled={isTyping}
+                     className="w-full bg-gray-50 border border-red-900/10 rounded-sm py-3 pl-5 pr-12 focus:ring-2 focus:ring-red-900/20 outline-none transition-all font-serif-sc text-sm" />
+              <button onClick={handleSend} disabled={isTyping || !input.trim()}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-red-900 text-white rounded-sm flex items-center justify-center hover:scale-110 transition-transform disabled:opacity-50 disabled:cursor-not-allowed">
+                <Icons.Send size={14}/>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ---------- 首页 ----------
+    const Home = ({ navigate }) => {
+      const features = [
+        { icon: 'Box', title: "3D 文物库", desc: "全方位探索高精度数字孪生文物，支持360°旋转与交互热点。" },
+        { icon: 'Sparkles', title: "AI 文物对话", desc: "基于真实史料训练的AI，带您跨越时空与千年文物对话。" },
+        { icon: 'Smartphone', title: "网页端 AR", desc: "无需下载APP，手机扫描即可将洛阳瑰宝置于您的现实空间。" },
+        { icon: 'History', title: "历史剧本杀", desc: "以文物为线索，在沉浸式剧情中解开尘封的历史谜团。" },
+      ];
+      const FeatureIcon = ({ name }) => {
+        const Comp = Icons[name];
+        return Comp ? <Comp size={24} className="text-red-900" /> : null;
+      };
+      return (
+        <div className="min-h-screen bg-[#fafaf7]">
+          <Navbar currentPath="/" navigate={navigate} />
+          <section className="relative pt-40 pb-24 overflow-hidden">
+            <div className="absolute top-0 right-0 w-1/3 h-full opacity-10 pointer-events-none hidden lg:block">
+              <img src="https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?auto=format&fit=crop&q=80&w=800" className="w-full h-full object-cover ink-wash" alt="pattern" loading="lazy" />
+            </div>
+            <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-16 items-center relative z-10">
+              <div className="animate-fade-in-up">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-100 border border-red-200 text-red-900 text-sm font-bold mb-8">
+                  <span className="w-2 h-2 bg-red-900 rounded-full animate-pulse-soft" />
+                  <span className="font-serif-sc">十三朝古都·数字化重生</span>
+                </div>
+                <h1 className="font-traditional text-6xl md:text-7xl lg:text-8xl font-bold leading-tight mb-8 text-gray-900">
+                  让历史 <span className="text-red-900">触手可及</span>
+                </h1>
+                <p className="text-lg md:text-xl text-gray-600 mb-12 max-w-xl leading-relaxed font-serif-sc">
+                  沉浸式体验洛阳非物质文化遗产。通过3D建模、AI叙事与增强现实，带您步入华夏文明的源头。
+                </p>
+                <div className="flex flex-wrap gap-6">
+                  <a href="#/collection" onClick={(e) => { e.preventDefault(); navigate('/collection'); }} className="bg-red-900 text-white px-10 py-4 rounded-sm font-bold text-lg hover:shadow-2xl hover:-translate-y-1 transition-all shadow-red-900/20 font-serif-sc inline-block">
+                    立即探索
+                  </a>
+                  <a href="#/map" onClick={(e) => { e.preventDefault(); navigate('/map'); }} className="bg-white border-2 border-red-900 text-red-900 px-10 py-4 rounded-sm font-bold text-lg hover:bg-red-50 transition-all font-serif-sc inline-block">
+                    华夏寻踪
+                  </a>
+                </div>
+              </div>
+              <div className="animate-fade-in-up relative" style={{animationDelay:'0.2s'}}>
+                <div className="trad-border p-4 bg-white shadow-2xl">
+                  <ArtifactViewer name="唐三彩马" era="唐代 · 洛阳出土"
+                    image="https://ts1.tc.mm.bing.net/th/id/R-C.255d4bd0c67ce442ab7b95e93f674107?rik=37nPM%2bCdvVATkA&riu=http%3a%2f%2fpic.yupoo.com%2ffotomag%2f630a2ed0%2f272771a7.jpg&ehk=IVNtRwSCLJnqqo2wlyhnY%2fwNkc4LVRmd0ziRRkxClw4%3d&risl=&pid=ImgRaw&r=0"
+                    description="洛阳唐三彩是盛唐文化的典型代表，以造型生动、色泽艳丽著称。" />
+                </div>
+                <div className="absolute -bottom-10 -right-10 font-traditional text-7xl md:text-9xl text-red-900/5 select-none hidden md:block">洛阳</div>
+              </div>
+            </div>
+          </section>
+
+          <section className="py-32 bg-gray-100/50 relative">
+            <div className="max-w-7xl mx-auto px-6">
+              <div className="text-center max-w-3xl mx-auto mb-24">
+                <h2 className="font-traditional text-4xl md:text-5xl font-bold mb-8">数字赋能·文化传承</h2>
+                <p className="text-gray-600 text-lg font-serif-sc">我们利用前沿技术，将古老的洛阳文明转化为可交互、可感知的数字体验。</p>
+              </div>
+              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-10">
+                {features.map((f, i) => (
+                  <div key={i} className="bg-white p-10 rounded-sm border border-red-900/10 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 w-16 h-16 bg-red-50 -rotate-45 translate-x-8 -translate-y-8 group-hover:rotate-0 transition-transform" />
+                    <div className="w-14 h-14 bg-red-50 rounded-sm flex items-center justify-center mb-8 group-hover:bg-red-900 group-hover:text-white transition-colors">
+                      <FeatureIcon name={f.icon} />
+                    </div>
+                    <h3 className="font-traditional text-2xl mb-4">{f.title}</h3>
+                    <p className="text-gray-600 text-sm leading-relaxed font-serif-sc">{f.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="py-32">
+            <div className="max-w-7xl mx-auto px-6">
+              <div className="bg-red-900 rounded-sm p-12 md:p-24 text-white overflow-hidden relative shadow-2xl">
+                <div className="relative z-10 max-w-2xl">
+                  <h2 className="font-traditional text-4xl md:text-5xl lg:text-6xl font-bold mb-10">历史“剧本杀”</h2>
+                  <p className="text-white/80 text-lg md:text-xl mb-12 leading-relaxed font-serif-sc">
+                    步入一场以文物为线索的解谜之旅。在虚拟现实中搜寻证据，与AI扮演的历史人物对质，揭开洛阳城千年的秘密。
+                  </p>
+                  <a href="#/experiences" onClick={(e) => { e.preventDefault(); navigate('/experiences'); }} className="bg-white text-red-900 px-10 py-4 rounded-sm font-bold text-lg flex items-center gap-3 hover:scale-105 transition-all w-fit font-serif-sc inline-flex">
+                    开始调查 <Icons.ArrowRight size={20}/>
+                  </a>
+                </div>
+                <div className="absolute top-0 right-0 w-1/2 h-full bg-white/5 -skew-x-12 translate-x-20" />
+                <div className="absolute bottom-0 right-0 w-1/3 h-2/3 bg-yellow-600/20 rounded-full blur-3xl translate-x-1/4 translate-y-1/4" />
+              </div>
+            </div>
+          </section>
+
+          <footer className="bg-white border-t border-red-900/10 py-24">
+            <div className="max-w-7xl mx-auto px-6">
+              <div className="grid md:grid-cols-4 gap-16 mb-20">
+                <div className="col-span-2">
+                  <div className="flex items-center gap-3 mb-8">
+                    <div className="w-10 h-10 bg-red-900 flex items-center justify-center rounded-sm rotate-45">
+                      <span className="text-white font-traditional text-xl -rotate-45">洛</span>
+                    </div>
+                    <span className="font-traditional text-3xl font-bold tracking-widest text-red-900">云境博物</span>
+                  </div>
+                  <p className="text-gray-600 max-w-sm leading-relaxed font-serif-sc">致力于通过数字创新与沉浸式叙事，保护并传承洛阳乃至华夏的非物质文化遗产。</p>
+                </div>
+                <div>
+                  <h4 className="font-traditional text-xl mb-8">探索馆藏</h4>
+                  <ul className="space-y-4 text-gray-600 text-sm font-serif-sc">
+                    <li><a href="#/collection" onClick={(e)=>{e.preventDefault();navigate('/collection');}} className="hover:text-red-900 transition-colors">文物库</a></li>
+                    <li><a href="#/experiences" onClick={(e)=>{e.preventDefault();navigate('/experiences');}} className="hover:text-red-900 transition-colors">非遗体验</a></li>
+                    <li><a href="#/map" onClick={(e)=>{e.preventDefault();navigate('/map');}} className="hover:text-red-900 transition-colors">华夏寻踪</a></li>
+                    <li><a href="#" className="hover:text-red-900 transition-colors">AI 档案馆</a></li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 className="font-traditional text-xl mb-8">关于我们</h4>
+                  <ul className="space-y-4 text-gray-600 text-sm font-serif-sc">
+                    <li><a href="#" className="hover:text-red-900 transition-colors">博物馆简介</a></li>
+                    <li><a href="#" className="hover:text-red-900 transition-colors">合作伙伴</a></li>
+                    <li><a href="#" className="hover:text-red-900 transition-colors">隐私政策</a></li>
+                    <li><a href="#" className="hover:text-red-900 transition-colors">联系我们</a></li>
+                  </ul>
+                </div>
+              </div>
+              <div className="pt-10 border-t border-red-900/5 flex flex-col md:flex-row justify-between items-center gap-6 text-sm text-gray-600 font-serif-sc">
+                <p>© 2026 云境博物. 保留所有权利.</p>
+                <div className="flex gap-8">
+                  <a href="#" className="hover:text-red-900 transition-colors">微信公众号</a>
+                  <a href="#" className="hover:text-red-900 transition-colors">小红书</a>
+                  <a href="#" className="hover:text-red-900 transition-colors">微博</a>
+                </div>
+              </div>
+            </div>
+          </footer>
+        </div>
+      );
+    };
+
+    // ---------- 文物典藏页 ----------
+    const Collection = ({ navigate }) => {
+      const [selectedArtifact, setSelectedArtifact] = useState({
+        name: "唐三彩马", era: "唐代 (618-907)",
+        image: "https://ts1.tc.mm.bing.net/th/id/R-C.255d4bd0c67ce442ab7b95e93f674107?rik=37nPM%2bCdvVATkA&riu=http%3a%2f%2fpic.yupoo.com%2ffotomag%2f630a2ed0%2f272771a7.jpg&ehk=IVNtRwSCLJnqqo2wlyhnY%2fwNkc4LVRmd0ziRRkxClw4%3d&risl=&pid=ImgRaw&r=0",
+        description: "这件唐三彩马出土于洛阳，造型雄健，釉色斑斓。它不仅是盛唐艺术的杰作，更是丝绸之路文化交流的见证。"
+      });
+      const [searchTerm, setSearchTerm] = useState('');
+      const artifacts = [
+        { name: "唐三彩马", era: "唐代", image: "https://ts1.tc.mm.bing.net/th/id/R-C.255d4bd0c67ce442ab7b95e93f674107?rik=37nPM%2bCdvVATkA&riu=http%3a%2f%2fpic.yupoo.com%2ffotomag%2f630a2ed0%2f272771a7.jpg&ehk=IVNtRwSCLJnqqo2wlyhnY%2fwNkc4LVRmd0ziRRkxClw4%3d&risl=&pid=ImgRaw&r=0", desc: "唐三彩马是盛唐艺术的杰作，釉色斑斓，造型雄健。" },
+        { name: "龙门石窟佛首", era: "北魏", image: "https://youimg1.c-ctrip.com/target/100e1f000001gt14r2B1F_D_10000_1200.jpg?proc=autoorient", desc: "龙门石窟佛首展现了北魏时期精湛的佛教雕刻艺术。" },
+        { name: "错金银铜鼎", era: "东周", image: "https://img.redocn.com/sheying/20161107/zhanguocuojinyintongding_7407919.jpg", desc: "错金银铜鼎是东周时期青铜器的代表，工艺精湛。" },
+        { name: "洛阳宫灯", era: "非遗工艺", image: "https://www.tesegu.com/public/upload/photos/000/001/377/27/c29e160ddef674090430ef4ff39f4086lzSwDJ.jpg", desc: "洛阳宫灯是国家级非物质文化遗产，承载着千年古都的节日记忆。" },
+      ];
+      const filtered = artifacts.filter(a => a.name.includes(searchTerm) || a.era.includes(searchTerm));
+      const handleSelect = (art) => {
+        setSelectedArtifact({ ...art, description: art.desc || `${art.name}是洛阳博物馆的珍贵藏品。` });
+        window.scrollTo({ top: 100, behavior: 'smooth' });
+      };
+      return (
+        <div className="min-h-screen bg-[#fafaf7]">
+          <Navbar currentPath="/collection" navigate={navigate} />
+          <main className="pt-40 pb-24 max-w-7xl mx-auto px-6">
+            <div className="flex flex-col lg:flex-row gap-16">
+              <div className="flex-1 space-y-10">
+                <div className="trad-border p-4 bg-white shadow-xl">
+                  <ArtifactViewer name={selectedArtifact.name} era={selectedArtifact.era} image={selectedArtifact.image} description={selectedArtifact.description} />
+                </div>
+                <div className="grid md:grid-cols-2 gap-10">
+                  <div className="bg-white border border-red-900/10 p-10 rounded-sm shadow-sm">
+                    <h3 className="font-traditional text-3xl mb-6 text-red-900">历史背景</h3>
+                    <p className="text-gray-600 leading-relaxed font-serif-sc">{selectedArtifact.description} 洛阳作为十三朝古都，其出土文物具有极高的历史价值与艺术造诣。</p>
+                    <div className="mt-8 flex flex-wrap gap-3">
+                      <span className="px-4 py-1.5 bg-red-50 text-red-900 rounded-full text-xs font-bold font-serif-sc">#洛阳出土</span>
+                      <span className="px-4 py-1.5 bg-red-50 text-red-900 rounded-full text-xs font-bold font-serif-sc">#国家一级文物</span>
+                      <span className="px-4 py-1.5 bg-red-50 text-red-900 rounded-full text-xs font-bold font-serif-sc">#丝绸之路</span>
+                    </div>
+                  </div>
+                  <AIChat artifactName={selectedArtifact.name} />
+                </div>
+              </div>
+              <div className="lg:w-96 shrink-0 space-y-8">
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><Icons.Search size={18}/></span>
+                  <input type="text" placeholder="搜索馆藏..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                         className="w-full bg-white border border-red-900/10 rounded-sm py-4 pl-12 pr-4 focus:ring-2 focus:ring-red-900/20 outline-none font-serif-sc" />
+                </div>
+                <div className="flex items-center justify-between px-2">
+                  <h4 className="font-traditional text-xl">精选文物</h4>
+                  <button className="text-red-900 text-sm font-bold flex items-center gap-1 font-serif-sc"><Icons.Filter size={14}/> 筛选</button>
+                </div>
+                <div className="space-y-4">
+                  {filtered.map((art, i) => (
+                    <button key={i} onClick={() => handleSelect(art)}
+                            className={`w-full flex items-center gap-5 p-4 rounded-sm border transition-all text-left ${selectedArtifact.name === art.name ? 'bg-red-50 border-red-300 ring-1 ring-red-300' : 'bg-white border-red-900/5 hover:border-red-200'}`}>
+                      <img src={art.image} className="w-20 h-20 rounded-sm object-cover shadow-sm" alt={art.name} loading="lazy"
+                           onError={(e) => { e.target.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect fill="%23f0ede6" width="80" height="80"/><text x="40" y="45" text-anchor="middle" fill="%238b1a1a">图</text></svg>'; }} />
+                      <div>
+                        <p className="text-[10px] uppercase tracking-widest text-red-900/60 font-bold font-serif-sc">{art.era}</p>
+                        <p className="font-traditional text-xl">{art.name}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+                <div className="bg-red-50 border border-red-900/10 p-8 rounded-sm relative overflow-hidden">
+                  <div className="flex items-center gap-2 text-red-900 mb-4"><Icons.Sparkles size={18}/><span className="font-bold font-serif-sc">AR 体验已就绪</span></div>
+                  <p className="text-xs text-gray-600 mb-6 font-serif-sc">扫描二维码，在您的房间中近距离观察这件瑰宝。</p>
+                  <div className="aspect-square bg-white rounded-sm flex items-center justify-center border border-red-900/10 p-4 shadow-inner">
+                    <div className="w-full h-full qr-placeholder flex items-center justify-center">
+                      <span className="text-red-900/50 text-xs font-serif-sc text-center px-2">QR码<br/>扫码体验AR</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      );
+    };
+
+    // ---------- 华夏寻踪页 ----------
+    const DiscoveryMap = ({ navigate }) => {
+      const [unlocked, setUnlocked] = useState(['Henan']);
+      const regions = [
+        { id: 'Henan', name: '河南 · 洛阳', x: '55%', y: '45%', info: '华夏文明之源，十三朝古都。', artifacts: 12 },
+        { id: 'Shaanxi', name: '陕西 · 西安', x: '48%', y: '46%', info: '秦汉雄风，盛唐气象。', artifacts: 8 },
+        { id: 'Gansu', name: '甘肃 · 敦煌', x: '35%', y: '35%', info: '丝路明珠，莫高瑰宝。', artifacts: 5 },
+        { id: 'Beijing', name: '北京', x: '62%', y: '32%', info: '明清皇家园林与宫殿。', artifacts: 10 },
+        { id: 'Sichuan', name: '四川 · 三星堆', x: '42%', y: '58%', info: '神秘的古蜀文明。', artifacts: 6 },
+      ];
+      const progress = Math.round((unlocked.length / regions.length) * 100);
+      const toggle = (id) => { if (!unlocked.includes(id)) setUnlocked([...unlocked, id]); };
+      return (
+        <div className="min-h-screen bg-[#fafaf7]">
+          <Navbar currentPath="/map" navigate={navigate} />
+          <main className="pt-40 pb-24 max-w-7xl mx-auto px-6">
+            <div className="flex flex-col lg:flex-row gap-16 items-start">
+              <div className="lg:w-1/3 space-y-8">
+                <h1 className="font-traditional text-5xl md:text-6xl font-bold text-red-900">华夏寻踪</h1>
+                <p className="text-lg md:text-xl text-gray-600 font-serif-sc leading-relaxed">随着您的探索，逐渐点亮华夏大地的文化版图。点击地图上的标记点，解锁该地区的非遗故事。</p>
+                <div className="bg-white border border-red-900/10 p-8 rounded-sm shadow-sm">
+                  <div className="flex items-center justify-between mb-6"><span className="font-traditional text-xl">探索进度</span><span className="text-red-900 font-bold">{progress}%</span></div>
+                  <div className="w-full h-2 bg-red-50 rounded-full overflow-hidden"><div className="h-full bg-red-900 transition-all duration-700 ease-out rounded-full" style={{width:`${progress}%`}} /></div>
+                  <p className="mt-4 text-xs text-gray-600 font-serif-sc">已解锁 {unlocked.length} / {regions.length} 个核心文化区</p>
+                </div>
+                <div className="space-y-4">
+                  {regions.map(region => (
+                    <div key={region.id} className={`p-4 rounded-sm border flex items-center justify-between transition-all ${unlocked.includes(region.id) ? 'bg-red-50 border-red-200' : 'bg-white border-red-900/5 opacity-60'}`}>
+                      <div className="flex items-center gap-3">
+                        {unlocked.includes(region.id) ? <Icons.Unlock size={16} className="text-red-900"/> : <Icons.Lock size={16} className="text-gray-400"/>}
+                        <span className="font-serif-sc font-bold">{region.name}</span>
+                      </div>
+                      {unlocked.includes(region.id) && <span className="text-[10px] bg-red-900 text-white px-2 py-0.5 rounded-full">{region.artifacts} 件文物</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="flex-1 relative w-full aspect-[4/3] bg-gray-100/50 rounded-sm border border-red-900/10 overflow-hidden shadow-inner">
+                <div className="absolute inset-0 opacity-20 pointer-events-none">
+                  <svg viewBox="0 0 800 600" className="w-full h-full"><path d="M200,100 Q400,50 600,100 T750,300 T600,500 T300,550 T100,400 Z" fill="#8b1a1a" opacity="0.3"/></svg>
+                </div>
+                {regions.map(region => (
+                  <button key={region.id} onClick={() => toggle(region.id)} className="absolute group transition-transform hover:scale-110"
+                          style={{ left: region.x, top: region.y, transform: unlocked.includes(region.id) ? 'scale(1.2)' : 'scale(1)' }}>
+                    <div className={`relative flex items-center justify-center w-10 h-10 rounded-full transition-all ${unlocked.includes(region.id) ? 'bg-red-900 text-white shadow-lg shadow-red-900/40' : 'bg-white text-red-900 border-2 border-red-900/20'}`}>
+                      <Icons.MapPin size={20}/>
+                      {unlocked.includes(region.id) && <span className="absolute inset-0 bg-red-900 rounded-full animate-ping-slow opacity-20" />}
+                    </div>
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 w-48 p-4 bg-white border border-red-900/10 rounded-sm shadow-2xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                      <p className="font-traditional text-lg text-red-900 mb-1">{region.name}</p>
+                      <p className="text-[10px] text-gray-600 font-serif-sc leading-tight">{region.info}</p>
+                      {!unlocked.includes(region.id) && <p className="mt-2 text-[10px] text-red-900 font-bold">✨ 点击点亮</p>}
+                    </div>
+                  </button>
+                ))}
+                <div className="absolute bottom-4 md:bottom-8 right-4 md:right-8 flex items-center gap-3 bg-white/80 backdrop-blur-md p-3 md:p-4 rounded-sm border border-red-900/10 shadow-lg">
+                  <Icons.Compass className="text-red-900 animate-spin-slow" size={20}/>
+                  <span className="font-traditional text-sm md:text-lg">华夏文明版图</span>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      );
+    };
+
+    // ---------- 非遗体验页 ----------
+    const Experiences = ({ navigate }) => {
+      const games = [
+        { title: "虚拟剪纸", icon: 'Scissors', desc: "体验传统剪纸艺术。创作精美图案并生成您的数字藏品。", difficulty: "中等", players: "1.2w" },
+        { title: "数字陶艺大师", icon: 'Palette', desc: "模拟唐三彩制作工艺。从拉坯、上釉到烧制，亲手打造您的瓷器。", difficulty: "困难", players: "8k" },
+        { title: "皮影戏小剧场", icon: 'Gamepad2', desc: "操控传统皮影，演绎经典的洛阳民间传说。", difficulty: "简单", players: "1.5w" },
+      ];
+      return (
+        <div className="min-h-screen bg-[#fafaf7]">
+          <Navbar currentPath="/experiences" navigate={navigate} />
+          <main className="pt-40 pb-24 max-w-7xl mx-auto px-6">
+            <div className="mb-20">
+              <h1 className="font-traditional text-5xl md:text-6xl font-bold mb-8 text-red-900">非遗互动体验</h1>
+              <p className="text-gray-600 text-lg md:text-xl max-w-2xl font-serif-sc">不只是观看，更是参与。从沉浸式历史剧本杀到传统工艺模拟器，带您亲历文明的温度。</p>
+            </div>
+            <section className="mb-32">
+              <div className="flex items-center gap-4 mb-10"><Icons.Map className="text-red-900" size={32}/><h2 className="font-traditional text-3xl md:text-4xl font-bold">历史“剧本杀”</h2></div>
+              <div className="grid lg:grid-cols-3 gap-10">
+                <div className="lg:col-span-2 relative h-[500px] rounded-sm overflow-hidden group shadow-2xl">
+                  <img src="https://img.tvzn.com/photo/206145.jpg" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" alt="Mystery" loading="lazy"/>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex flex-col justify-end p-8 md:p-12">
+                    <span className="bg-red-900 text-white px-4 py-1 rounded-sm text-xs font-bold w-fit mb-6 font-serif-sc">热门剧本</span>
+                    <h3 className="text-white font-traditional text-3xl md:text-4xl lg:text-5xl mb-6">神都疑云：消失的玉玺</h3>
+                    <p className="text-white/70 max-w-lg mb-10 font-serif-sc text-base md:text-lg">一场发生在武周时期的宫廷迷案。在文物中寻找隐藏线索，探寻神都洛阳背后的错综棋局。</p>
+                    <button className="bg-white text-red-900 px-8 md:px-10 py-4 rounded-sm font-bold w-fit hover:scale-105 transition-all font-serif-sc" onClick={() => alert('剧本杀即将上线！')}>立即开启调查</button>
+                  </div>
+                </div>
+                <div className="bg-white rounded-sm p-10 border border-red-900/10 flex flex-col justify-between shadow-sm">
+                  <div>
+                    <h4 className="font-traditional text-2xl mb-8 text-red-900">玩法说明</h4>
+                    <ul className="space-y-8">
+                      {['扫描AR标记还原案发现场','交互3D文物寻找线索','与AI嫌疑人对话识破谎言'].map((t,i)=>(
+                        <li key={i} className="flex gap-5"><div className="w-10 h-10 bg-red-50 rounded-sm flex items-center justify-center shrink-0 text-red-900 font-bold font-traditional text-xl">{['一','二','三'][i]}</div><p className="text-sm text-gray-600 font-serif-sc leading-relaxed">{t}</p></li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="mt-10 p-6 bg-red-50 rounded-sm border border-red-900/10 flex items-center gap-4">
+                    <Icons.Award className="text-red-900" size={24}/>
+                    <p className="text-xs font-bold text-red-900 font-serif-sc">完成挑战可获得“神都名侦探”数字勋章。</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section>
+              <div className="flex items-center gap-4 mb-10"><Icons.Gamepad2 className="text-red-900" size={32}/><h2 className="font-traditional text-3xl md:text-4xl font-bold">非遗小游戏</h2></div>
+              <div className="grid md:grid-cols-3 gap-10">
+                {games.map((g,i) => (
+                  <div key={i} className="bg-white border border-red-900/10 rounded-sm p-10 hover:shadow-2xl hover:-translate-y-1 transition-all group">
+                    <div className="w-16 h-16 bg-red-50 rounded-sm flex items-center justify-center mb-8 group-hover:bg-red-900 group-hover:text-white transition-colors text-red-900">
+                      {Icons[g.icon] ? React.createElement(Icons[g.icon], {size:28}) : null}
+                    </div>
+                    <h3 className="font-traditional text-2xl mb-4">{g.title}</h3>
+                    <p className="text-gray-600 text-sm leading-relaxed mb-8 font-serif-sc">{g.desc}</p>
+                    <div className="flex items-center justify-between pt-8 border-t border-red-900/5">
+                      <div className="text-xs font-serif-sc"><span className="text-gray-500">难度：</span><span className="ml-1 font-bold text-red-900">{g.difficulty}</span></div>
+                      <button className="text-red-900 font-bold text-sm hover:underline font-serif-sc" onClick={()=>alert(`${g.title}即将开放！`)}>立即体验</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </main>
+        </div>
+      );
+    };
+
+    // ---------- 404 页面 ----------
+    const NotFound = ({ navigate }) => (
+      <div className="min-h-screen bg-black flex items-center justify-center relative overflow-hidden">
+        <div className="relative z-30 w-full max-w-[600px] text-center px-4 py-10">
+          <div className="mb-8">
+            <svg width="300" height="100" viewBox="0 0 472 158" fill="none" className="mx-auto">
+              <path d="M26.4 0.5C29.9 0.5 32.7 3.3 32.7 6.8V58.7H75.9V9.4C75.9 6 78.7 3.2 82.1 3.2H102.2C105.7 3.2 108.5 6 108.5 9.4V151.2C108.5 154.7 105.7 157.5 102.2 157.5H82.1C78.7 157.5 75.9 154.7 75.9 151.2V91.3H23.1C19.6 91.3 16.8 88.5 16.8 85.1V78.1H6.3C2.8 78.1 0 75.3 0 71.9V6.8C0 3.3 2.8 0.5 6.3 0.5H26.4Z" fill="url(#g1)"/>
+              <path d="M262.3 82.5C264 82.5 265.3 83.8 265.3 85.5V97.9H277.7C279.4 97.9 280.7 99.2 280.7 100.9V116.3C280.7 118 279.4 119.3 277.7 119.3H260.8C259.2 119.3 257.8 118 257.8 116.3V103.9H214.2V116.3C214.2 118 212.8 119.3 211.2 119.3H194.3C192.6 119.3 191.3 118 191.3 116.3V100.9C191.3 99.2 192.6 97.9 194.3 97.9H207V85.5C207 83.8 208.4 82.5 210 82.5H262.3Z" fill="url(#g2)"/>
+              <path fillRule="evenodd" clipRule="evenodd" d="M291.2 3.2C313.3 3.2 331.2 21.1 331.2 43.2V117.5L331.2 118.5C330.7 140.1 313 157.5 291.2 157.5H180.8C158.7 157.5 140.8 139.6 140.8 117.5V43.2C140.8 21.1 158.7 3.2 180.8 3.2H291.2ZM180.8 27.2C171.9 27.2 164.8 34.3 164.8 43.2V117.5C164.8 126.3 171.9 133.5 180.8 133.5H291.2C300.1 133.5 307.2 126.3 307.2 117.5V43.2C307.2 34.3 300.1 27.2 291.2 27.2H180.8Z" fill="url(#g3)"/>
+              <path d="M389.9 0.5C393.3 0.5 396.1 3.3 396.1 6.8V58.7H439.3V9.4C439.3 6 442.1 3.2 445.6 3.2H465.7C469.2 3.2 472 6 472 9.4V151.2C472 154.7 469.2 157.5 465.7 157.5H445.6C442.1 157.5 439.3 154.7 439.3 151.2V91.3H386.5C383.1 91.3 380.3 88.5 380.3 85.1V78.1H369.8C366.3 78.1 363.5 75.3 363.5 71.9V6.8C363.5 3.3 366.3 0.5 369.8 0.5H389.9Z" fill="url(#g4)"/>
+              <defs>
+                <linearGradient id="g1" x1="472" y1="157" x2="449" y2="-50"><stop stopColor="#3D404D"/><stop offset="1" stopColor="#8F95B2"/></linearGradient>
+                <linearGradient id="g2" x1="472" y1="157" x2="449" y2="-50"><stop stopColor="#3D404D"/><stop offset="1" stopColor="#8F95B2"/></linearGradient>
+                <linearGradient id="g3" x1="472" y1="157" x2="449" y2="-50"><stop stopColor="#3D404D"/><stop offset="1" stopColor="#8F95B2"/></linearGradient>
+                <linearGradient id="g4" x1="472" y1="157" x2="449" y2="-50"><stop stopColor="#3D404D"/><stop offset="1" stopColor="#8F95B2"/></linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <h1 className="mb-4 text-3xl font-bold text-white sm:text-4xl">页面未找到</h1>
+          <p className="mb-8 text-base text-white/60 sm:text-lg">我们无法找到您要访问的页面！</p>
+          <a href="#/" onClick={(e) => { e.preventDefault(); navigate('/'); }} className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black hover:bg-gray-200 transition-colors">返回首页</a>
+          <p className="mt-16 text-sm text-gray-600">© 2026 云境博物</p>
+        </div>
+        <div className="absolute inset-0 opacity-30 z-20 bg-repeat" style={{backgroundImage:'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%274%27 height=%274%27%3E%3Ccircle cx=%272%27 cy=%272%27 r=%270.5%27 fill=%27%23ffffff%27/%3E%3C/svg%3E")'}}/>
+      </div>
+    );
+
+    // ---------- 主应用 ----------
+    const App = () => {
+      const { path, navigate } = useHash();
+      useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [path]);
+      const pageMap = {
+        '/': Home,
+        '/collection': Collection,
+        '/experiences': Experiences,
+        '/map': DiscoveryMap,
+      };
+      const PageComponent = pageMap[path] || NotFound;
+      return (
+        <div className="min-h-screen font-serif-sc">
+          <PageComponent navigate={navigate} key={path} />
+        </div>
+      );
+    };
+
+    // 渲染
+    const rootElement = document.getElementById('root');
+    const root = ReactDOMClient.createRoot(rootElement);
+    root.render(<React.StrictMode><App /></React.StrictMode>);
+    console.log('🏛️ 云境博物· 数字博物馆 已启动');
+  </script>
+</body>
+</html>
